@@ -75,12 +75,13 @@ function spiral(doc, t, { T = 9, start = 0.04, span = 0.5, color = GOLD, colorA 
 }
 
 /* ── header.svg ─────────────────────────────────────────────────────────── */
-function header() {
+function header(flip = {}) {
   const W = 1280, H = 640, doc = new Doc(W, H, "golden-ratio-skill: Science is art, and art is science.");
   doc.defs.push(`<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17140e"/><stop offset="1" stop-color="#0b0a08"/></linearGradient>`);
-  doc.defs.push(`<radialGradient id="glow" cx="0.82" cy="0.62" r="0.5"><stop offset="0" stop-color="rgba(212,175,55,0.16)"/><stop offset="1" stop-color="rgba(212,175,55,0)"/></radialGradient>`);
   const sx = 868, sy = 46, sw = 346, sh = 560; // portrait golden rectangle on the right
-  const t = c.fibonacciTiling(sw, sh);
+  const t = c.fibonacciTiling(sw, sh, flip);
+  const gx = r2((sx + t.eye.x) / W), gy = r2((sy + t.eye.y) / H); // the glow follows the spiral's eye
+  doc.defs.push(`<radialGradient id="glow" cx="${gx}" cy="${gy}" r="0.5"><stop offset="0" stop-color="rgba(212,175,55,0.16)"/><stop offset="1" stop-color="rgba(212,175,55,0)"/></radialGradient>`);
   const phiX = r2(W / c.PHI);
   const pills = ["React + Motion components", "Framework-free core", "SVG export"];
   let px = 96;
@@ -346,9 +347,19 @@ function goldenAngle() {
   return doc.render(body);
 }
 
+// HEADER_VARIANTS=<dir>: write the header in all four spiral orientations to <dir> and stop.
+if (process.env.HEADER_VARIANTS) {
+  const dir = process.env.HEADER_VARIANTS;
+  fs.mkdirSync(dir, { recursive: true });
+  const variants = { "header-original": {}, "header-flipY": { flipY: true }, "header-flipX": { flipX: true }, "header-flipX-flipY": { flipX: true, flipY: true } };
+  for (const [name, flip] of Object.entries(variants)) fs.writeFileSync(path.join(dir, name + ".svg"), header(flip));
+  console.log("wrote", Object.keys(variants).length, "header variants to", dir);
+  process.exit(0);
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 const files = {
-  "header.svg": header(),
+  "header.svg": header({ flipX: true, flipY: true }), // option D: the spiral rises toward the headline
   "composition.svg": composition(),
   "frames.svg": frames(),
   "gauges.svg": gauges(),
