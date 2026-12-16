@@ -75,9 +75,18 @@ function spiral(doc, t, { T = 9, start = 0.04, span = 0.5, color = GOLD, colorA 
 }
 
 /* ── header.svg ─────────────────────────────────────────────────────────── */
-function header(flip = {}) {
+/** Header background palettes: two gradient stops and the body-text colour that suits them. */
+const HEADER_SHADES = {
+  brown: { bg: ["#17140e", "#0b0a08"], muted: MUTED },
+  navy: { bg: ["#101b3a", "#060a1a"], muted: "#a9b3c9" },
+  ink: { bg: ["#191b21", "#0a0b0e"], muted: "#a7abb5" },
+  ocean: { bg: ["#0b2c33", "#04141a"], muted: "#9fb9bd" },
+  dusk: { bg: ["#1e1838", "#0b0918"], muted: "#b0a9c6" },
+};
+
+function header(flip = {}, shade = HEADER_SHADES.brown) {
   const W = 1280, H = 640, doc = new Doc(W, H, "golden-ratio-skill: Science is art, and art is science.");
-  doc.defs.push(`<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17140e"/><stop offset="1" stop-color="#0b0a08"/></linearGradient>`);
+  doc.defs.push(`<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade.bg[0]}"/><stop offset="1" stop-color="${shade.bg[1]}"/></linearGradient>`);
   const sx = 868, sy = 46, sw = 346, sh = 560; // portrait golden rectangle on the right
   const t = c.fibonacciTiling(sw, sh, flip);
   const gx = r2((sx + t.eye.x) / W), gy = r2((sy + t.eye.y) / H); // the glow follows the spiral's eye
@@ -98,8 +107,8 @@ function header(flip = {}) {
     `<text x="96" y="168" font-size="17" letter-spacing="4" fill="${GOLD}">GOLDEN-RATIO-SKILL · AN AGENT SKILL</text>` +
     `<text x="92" y="258" font-size="68" font-weight="600" letter-spacing="-1.5" fill="${TEXT}">Science is art,</text>` +
     `<text x="92" y="338" font-size="68" font-weight="600" letter-spacing="-1.5" fill="${TEXT}">and art is science.</text>` +
-    `<text x="96" y="400" font-size="21" fill="${MUTED}">Golden spirals, Fibonacci gauges, sunflower loaders and φ layouts,</text>` +
-    `<text x="96" y="432" font-size="21" fill="${MUTED}">computed from the Fibonacci tiling and timed on Fibonacci numbers.</text>` +
+    `<text x="96" y="400" font-size="21" fill="${shade.muted}">Golden spirals, Fibonacci gauges, sunflower loaders and φ layouts,</text>` +
+    `<text x="96" y="432" font-size="21" fill="${shade.muted}">computed from the Fibonacci tiling and timed on Fibonacci numbers.</text>` +
     pillSvg +
     `<g transform="translate(${sx} ${sy})">${spiral(doc, t, { T: 10, sw: 3.2, span: 0.55 })}</g>`;
   return doc.render(body);
@@ -349,6 +358,13 @@ function layout() {
   const body = `<g clip-path="url(#page)">${p.join("")}<g transform="translate(${ox} ${oy})">${ov}</g></g>` +
     `<rect x="${fx}" y="${fy}" width="${cw}" height="${ch + bar}" rx="16" fill="none" stroke="#d5dae2"/>`;
   return doc.render(body);
+}
+
+/** The watch on its stage as a standalone product image, for the live store page in the gallery. */
+function watchProduct() {
+  const S = 742, doc = new Doc(S, S, "Chrono One watch with a midnight blue sunburst dial");
+  doc.defs.push(`<radialGradient id="stage" cx="0.5" cy="0.46" r="0.72"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#e9eef5"/><stop offset="1" stop-color="#cfd9e6"/></radialGradient>`);
+  return doc.render(`<rect width="${S}" height="${S}" fill="url(#stage)"/>${watch(doc, S / 2, S / 2)}`);
 }
 
 /* ── composition.svg: the spiral on a real photograph ───────────────────── */
@@ -607,6 +623,15 @@ function goldenAngle() {
   return doc.render(body);
 }
 
+// HEADER_SHADES=<dir>: write the header in every background shade to <dir> and stop.
+if (process.env.HEADER_SHADES) {
+  const dir = process.env.HEADER_SHADES;
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, shade] of Object.entries(HEADER_SHADES)) fs.writeFileSync(path.join(dir, `header-${name}.svg`), header({ flipX: true, flipY: true }, shade));
+  console.log("wrote header shades to", dir);
+  process.exit(0);
+}
+
 // HEADER_VARIANTS=<dir>: write the header in all four spiral orientations to <dir> and stop.
 if (process.env.HEADER_VARIANTS) {
   const dir = process.env.HEADER_VARIANTS;
@@ -618,8 +643,9 @@ if (process.env.HEADER_VARIANTS) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(__dirname, "..", "examples", "public", "watch.svg"), watchProduct());
 const files = {
-  "header.svg": header({ flipX: true, flipY: true }), // option D: the spiral rises toward the headline
+  "header.svg": header({ flipX: true, flipY: true }, HEADER_SHADES.ocean), // option D on deep ocean teal
   "composition.svg": photo(),
   "before-after.svg": beforeAfter(),
   "layout.svg": layout(),

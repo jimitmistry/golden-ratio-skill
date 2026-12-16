@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,10 +12,11 @@ import {
   GoldenRatioOverlay,
   PRESETS,
 } from "golden-ratio";
-import { GOLDEN_ANGLE, PHI, PHI_SIZES, phyllotaxis, spiralSvg } from "golden-ratio/core";
+import { GOLDEN_ANGLE, PHI, PHI_SIZES, fibonacciTiling, phyllotaxis, spiralSvg } from "golden-ratio/core";
+import wavePhoto from "../assets/photos/wave.jpg";
+import beforeAfter from "../assets/before-after.svg";
 
 const GOLD = PRESETS.gold;
-const LOCAL_TEST_PHOTO = "./local/test-photo.jpg"; // gitignored; use "Choose image" for your own
 
 const Section = ({ id, kicker, title, note, children }: { id: string; kicker: string; title: string; note: ReactNode; children: ReactNode }) => (
   <section id={id}>
@@ -44,7 +45,9 @@ function Hero() {
         </p>
         <pre className="install">git clone https://github.com/jimitmistry/golden-ratio-skill ~/.agents/skills/golden-ratio-skill</pre>
       </div>
-      <div className="hero-art"><FibonacciLoader size={300} seeds={233} period={2.4} loadingLabel="Golden-angle sunflower" /></div>
+      <div className="hero-art"><div style={{ position: "relative", width: "min(100%, 270px)", aspectRatio: String(1 / PHI) }}>
+        <FibonacciSpiral aspectRatio={1 / PHI} flipX flipY showTilingSquares strokeWidth={0.7} />
+      </div></div>
     </header>
   );
 }
@@ -64,7 +67,7 @@ function useImageRatio(src: string | null) {
 }
 
 function PhotoSpiral() {
-  const [src, setSrc] = useState<string | null>(LOCAL_TEST_PHOTO);
+  const [src, setSrc] = useState<string | null>(wavePhoto);
   const ratio = useImageRatio(src);
   const [drawMode, setDrawMode] = useState<"segmented" | "smooth" | "single">("segmented");
   const [flipX, setFlipX] = useState(false);
@@ -83,12 +86,12 @@ function PhotoSpiral() {
   };
 
   return (
-    <Section id="photo" kicker="01 · Composition" title="The golden spiral, on your photo"
-      note="The spiral lays itself out in the photo's own proportions. Flip it to put the eye on your subject, then export it as SVG.">
+    <Section id="photo" kicker="01 · Composition" title="A golden spiral that composes your photographs"
+      note="The wave already curls along the golden spiral: cropped to a golden rectangle, the barrel lands on the eye. Try your own photo, flip the spiral to put the eye on your subject, then export it as SVG.">
       <div className="panel">
         <div style={{
           position: "relative", width: "100%", aspectRatio: String(aspect), borderRadius: 10, overflow: "hidden",
-          background: ratio ? `center / cover no-repeat url("${src}")` : "radial-gradient(120% 120% at 70% 70%, #3b3322, #0e0d0b)",
+          background: ratio ? `center / cover no-repeat url("${src}")` : "radial-gradient(120% 120% at 70% 70%, #15404a, #04141a)",
         }}>
           <FibonacciSpiral key={`${run}-${drawMode}-${flipX}-${flipY}-${aspect}`} aspectRatio={aspect} drawMode={drawMode}
             flipX={flipX} flipY={flipY} showTilingSquares={squares} showGuideLines={guides} strokeWidth={0.6} />
@@ -109,21 +112,104 @@ function PhotoSpiral() {
           <button onClick={exportSvg}>Export SVG</button>
           <input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; if (f) setSrc(URL.createObjectURL(f)); }} aria-label="Choose image" />
         </div>
+        {src === wavePhoto && <p className="credit">Photo by <a href="https://unsplash.com/@jeremybishop">Jeremy Bishop</a> on <a href="https://unsplash.com/photos/OXMX3R0KKx0">Unsplash</a></p>}
       </div>
     </Section>
   );
 }
 
-/* ── 2. Frames ─────────────────────────────────────────────────────────── */
+/* ── 2. Why it works ───────────────────────────────────────────────────── */
+
+function WhyItWorks() {
+  return (
+    <Section id="why" kicker="02 · Why it works" title="Centered vs. on the spiral"
+      note="Centered, the horizon splits the frame and the eye stops in the middle. On the spiral, the horizon sits on a φ line, the lamp sits on the eye, and the long sweep of the curve leads the viewer to it.">
+      <img src={beforeAfter} alt="The same lighthouse scene centered, and composed on the golden spiral" style={{ width: "100%", display: "block", borderRadius: 14 }} />
+    </Section>
+  );
+}
+
+/* ── 3. A page laid out on the spiral ──────────────────────────────────── */
+
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+const at = (q: Box): CSSProperties => ({ position: "absolute", left: q.x, top: q.y, width: q.width, height: q.height });
+
+function StorePage() {
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const [spiral, setSpiral] = useState(true);
+  const [run, setRun] = useState(0);
+  const h = w / 1.6;
+  const tiling = useMemo(() => fibonacciTiling(Math.max(w, 1), Math.max(h, 1), { fit: "contain" }), [w, h]);
+  const [hero, headline, details, price] = tiling.squares;
+  const k = w / 1200; // type scales with the page
+  const px = (n: number) => Math.max(9, n * k);
+  return (
+    <Section id="store" kicker="03 · Layout" title="Layouts with a reading order built in"
+      note={<>A live page cut by <code>fibonacciTiling</code>: the product gets the 55 square, the headline 34, the details 21, the price 13, and the Buy button sits on the eye, where the spiral ends and the reader's gaze arrives. Resize the window: the page re-cuts itself.</>}>
+      <div className="browser">
+        <div className="browser-bar"><span /><span /><span /><div className="url">chrono.shop/one</div></div>
+        <div ref={ref} className="store" style={{ height: h || undefined }}>
+          {w > 0 && <>
+            {tiling.squares.map((q, i) => <div key={i} className="cell" style={at(q)} />)}
+            <div style={at(hero)} className="store-hero">
+              <img src="./watch.svg" alt="Chrono One watch" />
+              <div className="swatches" style={{ fontSize: px(14) }}><i style={{ background: "#132b4a" }} className="on" /><i style={{ background: "#1f4d3a" }} /><i style={{ background: "#c9ced6" }} /> Midnight blue</div>
+            </div>
+            <div style={{ ...at(headline), padding: `${px(56)}px ${px(40)}px` }}>
+              <div className="eyebrow" style={{ fontSize: px(13) }}>New · Chrono One</div>
+              <h3 style={{ fontSize: px(58), margin: `${px(14)}px 0 ${px(16)}px` }}>Time,<br />well kept.</h3>
+              <p style={{ fontSize: px(18), margin: 0 }}>An automatic watch with a 72-hour reserve and a sunburst blue dial.</p>
+              <div style={{ fontSize: px(14.5), marginTop: px(22) }}><span className="stars">★★★★★</span> 4.9 · 2,318 reviews</div>
+            </div>
+            <div style={{ ...at(details), padding: `${px(40)}px ${px(32)}px` }}>
+              <div className="eyebrow muted" style={{ fontSize: px(12) }}>In the box</div>
+              <ul className="checks" style={{ fontSize: px(16) }}>
+                {["Sapphire crystal", "100 m water resistance", "Five-year warranty", "Spare steel bracelet"].map(f => <li key={f}>{f}</li>)}
+              </ul>
+            </div>
+            <div style={at(price)} className="price">
+              <strong style={{ fontSize: px(40) }}>$249</strong>
+              <span style={{ fontSize: px(13) }}>Free shipping</span>
+            </div>
+            {spiral && <div className="store-overlay">
+              <FibonacciSpiral key={run} aspectRatio={w / h} fit="contain" color="#c8951a" showTilingSquares showSonarRings={false} strokeWidth={0.5} />
+              {tiling.squares.filter(q => q.width >= 100 * k).map(q => <span key={q.n} className="n" style={{ left: q.x + 10, top: q.y + 8, fontSize: px(14) }}>{q.n}</span>)}
+            </div>}
+            <button className="buy" style={{ left: tiling.eye.x, top: tiling.eye.y, fontSize: px(16), padding: `${px(12)}px ${px(24)}px` }}>Buy now</button>
+          </>}
+        </div>
+      </div>
+      <div className="controls">
+        <label><input type="checkbox" checked={spiral} onChange={e => setSpiral(e.target.checked)} /> show the spiral</label>
+        <button onClick={() => { setSpiral(true); setRun(r => r + 1); }}>Replay</button>
+      </div>
+    </Section>
+  );
+}
+
+/* ── 4. Frames ─────────────────────────────────────────────────────────── */
 
 function Frames() {
   const frames: { name: string; ratio: number; flipX?: boolean; flipY?: boolean; bg: string }[] = [
     { name: "Portrait 4:5", ratio: 0.8, flipX: true, bg: "linear-gradient(160deg, #2b2a3a, #12121a)" },
     { name: "Square 1:1", ratio: 1, flipY: true, bg: "linear-gradient(200deg, #1f3a33, #0d1714)" },
-    { name: "Panorama 21:9", ratio: 21 / 9, flipX: true, flipY: true, bg: "linear-gradient(120deg, #3a2a1f, #140e0a)" },
+    { name: "Panorama 21:9", ratio: 21 / 9, flipX: true, flipY: true, bg: "linear-gradient(120deg, #1d2f52, #0a1222)" },
   ];
   return (
-    <Section id="frames" kicker="02 · Any frame" title="Every frame has its own spiral"
+    <Section id="frames" kicker="04 · Any frame" title="Any frame, any corner"
       note="Portrait, square or panorama: the Fibonacci tiling is computed for the frame, and the eye can sit in any of the four corners.">
       <div className="frames">
         {frames.map(f => (
@@ -139,7 +225,7 @@ function Frames() {
   );
 }
 
-/* ── 3. Scores ─────────────────────────────────────────────────────────── */
+/* ── 5. Scores ─────────────────────────────────────────────────────────── */
 
 const Tile = ({ title, children, style }: { title: string; children: ReactNode; style?: CSSProperties }) => (
   <div className="tile" style={style}>
@@ -150,7 +236,7 @@ const Tile = ({ title, children, style }: { title: string; children: ReactNode; 
 
 function Scores() {
   return (
-    <Section id="scores" kicker="03 · Scores" title="Scores that take up space"
+    <Section id="scores" kicker="05 · Scores" title="Scores that take up space"
       note="A score reveals the spiral from its innermost curl outward, so a higher score literally occupies more of the frame. Confidence shows as how solid the rest of the spiral looks.">
       <div className="grid">
         <Tile title="FibonacciScoreArc"><div className="gauge"><FibonacciScoreArc score={9.2} label="Balance" /></div></Tile>
@@ -166,7 +252,7 @@ function Scores() {
   );
 }
 
-/* ── 4. Progress and loading ───────────────────────────────────────────── */
+/* ── 6. Progress and loading ───────────────────────────────────────────── */
 
 function ProgressAndLoading() {
   const [p, setP] = useState(0.38);
@@ -178,7 +264,7 @@ function ProgressAndLoading() {
     return () => clearInterval(id);
   }, [running]);
   return (
-    <Section id="progress" kicker="04 · Progress & loading" title="Progress that grows like a shell, loading that blooms like a sunflower"
+    <Section id="progress" kicker="06 · Progress & loading" title="Progress that grows like a shell, loading that blooms like a sunflower"
       note="The progress spiral follows live updates. The loader is a phyllotaxis head: 89 seeds, each turned by the golden angle, with a wave of light running outward through the Fibonacci arms.">
       <div className="grid">
         <Tile title={`FibonacciProgressArc · live`}>
@@ -200,11 +286,11 @@ function ProgressAndLoading() {
   );
 }
 
-/* ── 5. Ruler ──────────────────────────────────────────────────────────── */
+/* ── 7. Ruler ──────────────────────────────────────────────────────────── */
 
 function Ruler() {
   return (
-    <Section id="ruler" kicker="05 · Measure" title="A ruler that counts in Fibonacci"
+    <Section id="ruler" kicker="07 · Measure" title="A ruler that counts in Fibonacci"
       note="Marks fall at 1, 2, 3, 5, 8, 13… steps: fine detail near zero, long reach further out. Readings land between two familiar marks.">
       <div className="stack">
         <div className="tile"><FibonacciScaleBar value={450} unit="m" scaleStep={100} label="Walk to the station" /></div>
@@ -215,7 +301,7 @@ function Ruler() {
   );
 }
 
-/* ── 6. Layout ─────────────────────────────────────────────────────────── */
+/* ── 8. Dashboard ─────────────────────────────────────────────────────────── */
 
 const Card = ({ title, value, delta }: { title: string; value: string; delta: string }) => (
   <div className="card">
@@ -227,7 +313,7 @@ const Card = ({ title, value, delta }: { title: string; value: string; delta: st
 
 function Layout() {
   return (
-    <Section id="layout" kicker="06 · Layout" title="A dashboard cut on φ"
+    <Section id="dashboard" kicker="08 · Dashboard" title="A dashboard cut on φ"
       note="FibonacciMetricGrid places its children in the five largest golden rectangles: the most important number gets the most room.">
       <div className="panel">
         <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 10" }}>
@@ -244,12 +330,12 @@ function Layout() {
   );
 }
 
-/* ── 7. Editorial ──────────────────────────────────────────────────────── */
+/* ── 9. Editorial ──────────────────────────────────────────────────────── */
 
 function Editorial() {
   const [major, minor] = [PHI, 1];
   return (
-    <Section id="editorial" kicker="07 · Typography" title="An editorial page on φ"
+    <Section id="editorial" kicker="09 · Typography" title="An editorial page on φ"
       note={<>Columns split by <code>goldenSplit</code>, type set on <code>PHI_SIZES</code> (8, 13, 21, 34, 55): every size is a Fibonacci number.</>}>
       <div className="paper">
         <div style={{ display: "grid", gridTemplateColumns: `${major}fr ${minor}fr`, gap: PHI_SIZES.lg }}>
@@ -283,7 +369,7 @@ function Editorial() {
   );
 }
 
-/* ── 8. Nature ─────────────────────────────────────────────────────────── */
+/* ── 10. Nature ─────────────────────────────────────────────────────────── */
 
 function Sunflower({ angleDeg, color = GOLD }: { angleDeg: number; color?: string }) {
   const pts = useMemo(() => phyllotaxis(377, { radius: 46, angle: angleDeg * Math.PI / 180 }), [angleDeg]);
@@ -297,7 +383,7 @@ function Sunflower({ angleDeg, color = GOLD }: { angleDeg: number; color?: strin
 function Nature() {
   const golden = +(GOLDEN_ANGLE * 180 / Math.PI).toFixed(3);
   return (
-    <Section id="nature" kicker="08 · Science is art" title="Why the golden angle"
+    <Section id="nature" kicker="10 · Science is art" title="Why the golden angle"
       note="Turn each new seed by the golden angle and the seeds fill the disc with no gaps and no straight spokes. Nudge the angle a fraction of a degree and the pattern breaks into rays. The beauty is the efficiency.">
       <div className="grid three">
         <figure className="tile"><Sunflower angleDeg={golden} /><figcaption>{golden}°, the golden angle</figcaption></figure>
@@ -308,7 +394,7 @@ function Nature() {
   );
 }
 
-/* ── 9. Export ─────────────────────────────────────────────────────────── */
+/* ── 11. Export ─────────────────────────────────────────────────────────── */
 
 function Export() {
   const variants = [
@@ -317,7 +403,7 @@ function Export() {
     { name: "Emerald, portrait", svg: spiralSvg({ width: 500, height: 800, background: "#0c1512", color: PRESETS.emerald, flipY: true }) },
   ];
   return (
-    <Section id="export" kicker="09 · Anywhere" title="Static SVG, no React required"
+    <Section id="export" kicker="11 · Anywhere" title="Static SVG, no React required"
       note={<><code>spiralSvg()</code> from <code>golden-ratio/core</code> returns a self-contained SVG string: for print, share images or the server.</>}>
       <div className="frames">
         {variants.map((v, i) => (
@@ -336,6 +422,8 @@ function App() {
     <main>
       <Hero />
       <PhotoSpiral />
+      <WhyItWorks />
+      <StorePage />
       <Frames />
       <Scores />
       <ProgressAndLoading />
