@@ -4,3 +4,4 @@ examples/dist/
 .DS_Store
 *.log
 examples/public/local/
+.assets-build/

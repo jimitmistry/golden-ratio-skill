@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "vite examples",
-    "build:examples": "vite build examples"
+    "build:examples": "vite build examples",
+    "assets": "tsc -p tsconfig.assets.json && node -e \"require('fs').writeFileSync('.assets-build/package.json', '{\\\"type\\\":\\\"commonjs\\\"}')\" && node scripts/render-assets.cjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -14,6 +14,7 @@ src/core/      framework-free TypeScript: tiling, phyllotaxis, φ maths, Fibonac
 src/react/     React components (need react >= 18 and motion >= 11)
 src/index.ts   entry point re-exporting components and core
 examples/      a gallery showing every component (reference for look and usage)
+assets/        animated SVG examples of each component, used in the README
 ```
 
 ## Adding it to a project
@@ -135,4 +136,4 @@ When the project can run, open the page and check:
 - gauge numbers are readable;
 - nothing overflows its box.
 
-`examples/main.tsx` in this skill shows the intended look of every component.
+`assets/*.svg` (rendered from this skill's own geometry) and `examples/main.tsx` show the intended look of every component.
