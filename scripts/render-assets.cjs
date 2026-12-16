@@ -106,22 +106,282 @@ function header(flip = {}) {
 }
 
 /* ── composition.svg: the spiral on a scene, eye on the sun ─────────────── */
-function composition() {
-  const W = 1200, H = 750, doc = new Doc(W, H, "FibonacciSpiral composing a sunset: the spiral's eye sits on the sun");
-  const t = c.fibonacciTiling(W, H, { fit: "stretch" });
-  const { x: ex, y: ey } = t.eye;
-  doc.defs.push(`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#191428"/><stop offset="0.5" stop-color="#3b2440"/><stop offset="0.78" stop-color="#b8604b"/><stop offset="1" stop-color="#e79a5e"/></linearGradient>`);
-  doc.defs.push(`<radialGradient id="sun"><stop offset="0" stop-color="#ffe3a3"/><stop offset="0.55" stop-color="#ffc26b"/><stop offset="1" stop-color="rgba(255,170,90,0)"/></radialGradient>`);
-  doc.defs.push(`<clipPath id="frame"><rect width="${W}" height="${H}" rx="18"/></clipPath>`);
-  const hill = (base, amp, phase, fill) => {
-    let d = `M 0 ${H} L 0 ${base}`;
-    for (let x = 0; x <= W; x += 20) d += ` L ${x} ${r2(base - amp * Math.sin((x / W) * Math.PI * 1.6 + phase) - amp * 0.4 * Math.sin((x / W) * Math.PI * 4.2 + phase * 2))}`;
-    return `<path d="${d} L ${W} ${H} Z" fill="${fill}"/>`;
+
+/* ── Shared helpers for the scene examples ──────────────────────────────── */
+
+/** Small deterministic PRNG so every render is identical. */
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const body = `<g clip-path="url(#frame)"><rect width="${W}" height="${H}" fill="url(#sky)"/>` +
-    `<circle cx="${r2(ex)}" cy="${r2(ey)}" r="190" fill="url(#sun)"/><circle cx="${r2(ex)}" cy="${r2(ey)}" r="62" fill="#ffd894"/>` +
-    hill(ey + 40, 26, 0.6, "#4a2a3a") + hill(ey + 90, 34, 2.1, "#2e1c2b") + hill(ey + 150, 40, 4.0, "#1a1119") +
-    spiral(doc, t, { T: 10, sw: 3.4, span: 0.55, color: "#f3d27a", colorA: a => `rgba(243,210,122,${a})` }) + `</g>`;
+}
+
+/** A CSS rotation about the centre of an element's own box (needs a symmetric box). */
+const SPIN = "transform-box:fill-box;transform-origin:50% 50%";
+
+/* ── before-after.svg: the same lighthouse centered, then on the spiral ─── */
+
+/** A dusk lighthouse scene in a w×h panel. lamp = lantern centre, horizonY = horizon, base = tower foot. */
+function lighthouseScene(doc, id, w, h, { lamp, horizonY: hz, base }) {
+  const { x: lx, y: ly } = lamp;
+  const rand = rng(7);
+  doc.defs.push(
+    `<clipPath id="clip${id}"><rect width="${w}" height="${h}" rx="14"/></clipPath>` +
+    `<linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="${r2(hz)}" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="#070b24"/><stop offset="0.42" stop-color="#1d2560"/><stop offset="0.74" stop-color="#5d4a86"/><stop offset="0.9" stop-color="#d98a86"/><stop offset="1" stop-color="#f7c08a"/></linearGradient>` +
+    `<linearGradient id="sea${id}" x1="0" y1="${r2(hz)}" x2="0" y2="${h}" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="#4a4778"/><stop offset="0.18" stop-color="#232a5c"/><stop offset="1" stop-color="#060a1c"/></linearGradient>` +
+    `<radialGradient id="haze${id}" cx="${r2(lx / w)}" cy="1" r="0.55"><stop offset="0" stop-color="rgba(255,190,140,0.35)"/><stop offset="1" stop-color="rgba(255,190,140,0)"/></radialGradient>` +
+    `<radialGradient id="lamp${id}"><stop offset="0" stop-color="rgba(255,240,195,1)"/><stop offset="0.18" stop-color="rgba(255,220,140,0.6)"/><stop offset="1" stop-color="rgba(255,214,130,0)"/></radialGradient>` +
+    `<linearGradient id="beam${id}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="rgba(255,232,175,0.5)"/><stop offset="0.6" stop-color="rgba(255,232,175,0.12)"/><stop offset="1" stop-color="rgba(255,232,175,0)"/></linearGradient>` +
+    `<linearGradient id="wall${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbf6ec"/><stop offset="0.65" stop-color="#e4dccd"/><stop offset="1" stop-color="#a79d90"/></linearGradient>` +
+    `<linearGradient id="band${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9483b"/><stop offset="0.65" stop-color="#b23328"/><stop offset="1" stop-color="#7c2019"/></linearGradient>`);
+
+  const p = [];
+  p.push(`<rect width="${w}" height="${r2(hz)}" fill="url(#sky${id})"/>`);
+  // Stars, a few of them twinkling.
+  for (let i = 0; i < 46; i++) {
+    const x = rand() * w, y = rand() * hz * 0.72, r = 0.5 + rand() * 1.1, o = 0.35 + rand() * 0.55;
+    const tw = i % 6 === 0 ? ` class="${doc.kf(`0%,100%{opacity:${r2(o)}}50%{opacity:0.1}`, r2(2.5 + rand() * 3), r2(-rand() * 4))}"` : "";
+    p.push(`<circle${tw} cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#fff" opacity="${r2(o)}"/>`);
+  }
+  // Low cloud streaks catching the last light.
+  for (const [cx, cy, rx, o] of [[w * 0.22, hz - 26, 120, 0.22], [w * 0.7, hz - 44, 150, 0.16], [w * 0.45, hz - 14, 90, 0.2]])
+    p.push(`<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${rx}" ry="3.5" fill="rgba(255,196,170,${o})"/>`);
+  // Distant headlands.
+  p.push(`<path d="M 0 ${r2(hz)} L 0 ${r2(hz - 16)} Q ${r2(w * 0.06)} ${r2(hz - 26)} ${r2(w * 0.13)} ${r2(hz - 12)} Q ${r2(w * 0.2)} ${r2(hz - 6)} ${r2(w * 0.27)} ${r2(hz)} Z" fill="#2b2a5a"/>`);
+  p.push(`<path d="M ${r2(w * 0.82)} ${r2(hz)} Q ${r2(w * 0.88)} ${r2(hz - 9)} ${r2(w * 0.95)} ${r2(hz - 4)} L ${w} ${r2(hz - 5)} L ${w} ${r2(hz)} Z" fill="#33326a"/>`);
+  // Sea, a warm haze on the horizon, and wave lines that grow towards the viewer.
+  p.push(`<rect y="${r2(hz)}" width="${w}" height="${r2(h - hz)}" fill="url(#sea${id})"/>`);
+  p.push(`<rect y="${r2(hz - 40)}" width="${w}" height="80" fill="url(#haze${id})"/>`);
+  p.push(`<line x1="0" y1="${r2(hz)}" x2="${w}" y2="${r2(hz)}" stroke="rgba(255,214,170,0.45)" stroke-width="1"/>`);
+  for (let i = 0; i < 40; i++) {
+    const d = rand(), y = hz + 4 + d * d * (h - hz - 6), len = 10 + d * 70, x = rand() * w;
+    p.push(`<line x1="${r2(x)}" y1="${r2(y)}" x2="${r2(x + len)}" y2="${r2(y)}" stroke="rgba(180,190,255,${r2(0.06 + d * 0.1)})" stroke-width="${r2(0.8 + d * 1.4)}" stroke-linecap="round"/>`);
+  }
+  // The lamp's reflection, shimmering.
+  const shimmer = doc.kf(`0%,100%{opacity:.85}50%{opacity:.45}`, 1.6);
+  let refl = "";
+  for (let i = 0; i < 16; i++) {
+    const y = hz + 5 + i * i * 0.9 + i * 4, half = 4 + i * 1.6 + rand() * 6, jit = (rand() - 0.5) * (4 + i);
+    if (y > h) break;
+    refl += `<line x1="${r2(lx + jit - half)}" y1="${r2(y)}" x2="${r2(lx + jit + half)}" y2="${r2(y)}" stroke="rgba(255,214,140,${r2(0.55 * (1 - i / 16))})" stroke-width="${r2(1.2 + i * 0.12)}" stroke-linecap="round"/>`;
+  }
+  p.push(`<g class="${shimmer}">${refl}</g>`);
+  // A sweeping beam (rotates about the lamp).
+  const L = lx + 60, s = 34;
+  const sweep = doc.kf(`0%,100%{transform:rotate(-9deg);animation-timing-function:ease-in-out}50%{transform:rotate(8deg);animation-timing-function:ease-in-out}`, 7);
+  p.push(`<g transform="translate(${r2(lx)} ${r2(ly)})"><g class="${sweep}" style="transform-box:fill-box;transform-origin:100% 50%"><path d="M 0 -3 L ${r2(-L)} ${-s} L ${r2(-L)} ${s} L 0 3 Z" fill="url(#beam${id})"/></g></g>`);
+  // The rock the lighthouse stands on, with foam at its feet.
+  p.push(`<path d="M ${r2(lx - 150)} ${h} L ${r2(lx - 118)} ${r2(base + 34)} L ${r2(lx - 78)} ${r2(base + 12)} L ${r2(lx - 40)} ${r2(base + 4)} L ${r2(lx - 8)} ${r2(base - 2)} L ${r2(lx + 30)} ${r2(base + 2)} L ${r2(lx + 74)} ${r2(base + 16)} L ${r2(lx + 120)} ${r2(base + 30)} L ${r2(lx + 170)} ${h} Z" fill="#16163a"/>`);
+  p.push(`<path d="M ${r2(lx - 96)} ${h} L ${r2(lx - 70)} ${r2(base + 30)} L ${r2(lx - 20)} ${r2(base + 14)} L ${r2(lx + 40)} ${r2(base + 22)} L ${r2(lx + 96)} ${r2(base + 44)} L ${r2(lx + 120)} ${h} Z" fill="#0c0c26"/>`);
+  p.push(`<path d="M ${r2(lx - 78)} ${r2(base + 12)} L ${r2(lx - 40)} ${r2(base + 4)} L ${r2(lx - 8)} ${r2(base - 2)}" fill="none" stroke="rgba(255,190,150,0.18)" stroke-width="1.2"/>`);
+  const foam = doc.kf(`0%,100%{opacity:.75}50%{opacity:.3}`, 2.4);
+  p.push(`<g class="${foam}" fill="none" stroke="rgba(235,240,255,0.6)" stroke-width="1.5" stroke-linecap="round">` +
+    `<path d="M ${r2(lx - 160)} ${r2(h - 6)} q 10 -6 20 0 t 20 0"/><path d="M ${r2(lx + 150)} ${r2(h - 8)} q 10 -6 20 0 t 20 0"/></g>`);
+  // The lighthouse: tapered tower, two bands, gallery, lantern and dome.
+  const top = ly + 16, th = base - top, wt = 18, wb = 32;
+  const hw = f => (wt + (wb - wt) * f) / 2, yAt = f => top + th * f;
+  const quad = (f0, f1, fill) => `<path d="M ${r2(lx - hw(f0))} ${r2(yAt(f0))} L ${r2(lx + hw(f0))} ${r2(yAt(f0))} L ${r2(lx + hw(f1))} ${r2(yAt(f1))} L ${r2(lx - hw(f1))} ${r2(yAt(f1))} Z" fill="${fill}"/>`;
+  p.push(quad(0, 1, `url(#wall${id})`), quad(0.2, 0.36, `url(#band${id})`), quad(0.58, 0.74, `url(#band${id})`));
+  p.push(`<rect x="${r2(lx - 2.5)}" y="${r2(yAt(0.45))}" width="5" height="8" rx="2" fill="#2a2440"/><rect x="${r2(lx - 2.5)}" y="${r2(yAt(0.82))}" width="5" height="8" rx="2" fill="#2a2440"/>`);
+  p.push(`<path d="M ${r2(lx - 5)} ${r2(base)} L ${r2(lx - 5)} ${r2(base - 12)} Q ${r2(lx)} ${r2(base - 18)} ${r2(lx + 5)} ${r2(base - 12)} L ${r2(lx + 5)} ${r2(base)} Z" fill="#2a2440"/>`);
+  p.push(`<rect x="${r2(lx - 16)}" y="${r2(ly + 12)}" width="32" height="4.5" rx="1" fill="#1f1d36"/>`);
+  p.push(`<path d="M ${r2(lx - 15)} ${r2(ly + 4)} L ${r2(lx + 15)} ${r2(ly + 4)}" stroke="#1f1d36" stroke-width="1.3"/>`);
+  for (let k = -2; k <= 2; k++) p.push(`<line x1="${r2(lx + k * 7)}" y1="${r2(ly + 4)}" x2="${r2(lx + k * 7)}" y2="${r2(ly + 12)}" stroke="#1f1d36" stroke-width="1"/>`);
+  p.push(`<rect x="${r2(lx - 9)}" y="${r2(ly - 10)}" width="18" height="15" fill="#ffe7a8"/>`);
+  p.push(`<path d="M ${r2(lx - 3)} ${r2(ly - 10)} L ${r2(lx - 3)} ${r2(ly + 5)} M ${r2(lx + 3)} ${r2(ly - 10)} L ${r2(lx + 3)} ${r2(ly + 5)}" stroke="rgba(60,40,30,0.5)" stroke-width="0.8"/>`);
+  p.push(`<path d="M ${r2(lx - 12)} ${r2(ly - 10)} Q ${r2(lx)} ${r2(ly - 26)} ${r2(lx + 12)} ${r2(ly - 10)} Z" fill="#9b2d24"/><line x1="${r2(lx)}" y1="${r2(ly - 18)}" x2="${r2(lx)}" y2="${r2(ly - 25)}" stroke="#1f1d36" stroke-width="1.4"/>`);
+  const glow = doc.kf(`0%,100%{opacity:.8}50%{opacity:1}`, 2.6);
+  p.push(`<circle class="${glow}" cx="${r2(lx)}" cy="${r2(ly - 2)}" r="58" fill="url(#lamp${id})"/><circle cx="${r2(lx)}" cy="${r2(ly - 2)}" r="4" fill="#fffaf0"/>`);
+  return `<g clip-path="url(#clip${id})">${p.join("")}</g>`;
+}
+
+/** A small label pill in a panel corner. */
+const pill = (x, y, text, fg, bg) =>
+  `<rect x="${x}" y="${y}" width="${r2(text.length * 8.6 + 28)}" height="26" rx="13" fill="${bg}"/>` +
+  `<text x="${x + 13}" y="${y + 17.5}" font-size="12.5" font-weight="600" letter-spacing="1" fill="${fg}">${text}</text>`;
+
+function beforeAfter() {
+  const pw = 600, ph = 375, gap = 26, top = 22, W = gap * 3 + pw * 2, H = top + ph + 68;
+  const doc = new Doc(W, H, "The same lighthouse composed two ways: centered, and on the golden spiral");
+  let body = `<rect width="${W}" height="${H}" rx="18" fill="#0e0f14"/>`;
+  // Before: tower and horizon dead centre.
+  const bx = gap;
+  body += `<g transform="translate(${bx} ${top})">` +
+    lighthouseScene(doc, "b", pw, ph, { lamp: { x: pw / 2, y: 120 }, horizonY: ph / 2, base: 300 }) +
+    `<g stroke="rgba(255,255,255,0.28)" stroke-dasharray="4 6"><line x1="${pw / 2}" y1="0" x2="${pw / 2}" y2="${ph}"/><line x1="0" y1="${ph / 2}" x2="${pw}" y2="${ph / 2}"/></g>` +
+    pill(14, 14, "CENTERED", "#e6e8ef", "rgba(10,12,30,0.6)") + `</g>`;
+  body += `<text x="${bx + pw / 2}" y="${top + ph + 32}" text-anchor="middle" font-size="16" fill="${MUTED}">The horizon cuts the frame in half and the eye stops in the middle.</text>`;
+  // After: horizon on a φ line, lamp on the spiral's eye.
+  const ax = gap * 2 + pw;
+  const t = c.fibonacciTiling(pw, ph, { fit: "stretch", flipY: true });
+  const hz = ph / c.PHI; // the lower φ line
+  body += `<g transform="translate(${ax} ${top})">` +
+    lighthouseScene(doc, "a", pw, ph, { lamp: { x: t.eye.x, y: t.eye.y + 2 }, horizonY: hz, base: hz + 68 }) +
+    `<g clip-path="url(#clipa)">` + spiral(doc, t, { T: 9, sw: 2.6, span: 0.5, color: "#ffd98a", colorA: a => `rgba(255,217,138,${a})`, eye: false }) + `</g>` +
+    pill(14, 14, "GOLDEN SPIRAL", "#1a1408", "#ffd98a") + `</g>`;
+  body += `<text x="${ax + pw / 2}" y="${top + ph + 32}" text-anchor="middle" font-size="16" fill="${GOLD}">The horizon sits on a φ line and the sweep carries the eye to the light.</text>`;
+  return doc.render(body);
+}
+
+/* ── layout.svg: a store page laid out on the spiral ────────────────────── */
+
+/** A dress watch, front view, centred at (cx, cy), with a ticking seconds hand. */
+function watch(doc, cx, cy) {
+  doc.defs.push(
+    `<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#c9ced6"/><stop offset="0.6" stop-color="#8d96a3"/><stop offset="1" stop-color="#e9ecf0"/></linearGradient>` +
+    `<radialGradient id="dial" cx="0.42" cy="0.36" r="0.8"><stop offset="0" stop-color="#2f6aa6"/><stop offset="0.55" stop-color="#173d68"/><stop offset="1" stop-color="#0a1e38"/></radialGradient>` +
+    `<linearGradient id="goldHand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6dc8c"/><stop offset="0.5" stop-color="#d4a93a"/><stop offset="1" stop-color="#9c7419"/></linearGradient>` +
+    `<linearGradient id="strap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14233f"/><stop offset="0.5" stop-color="#22365c"/><stop offset="1" stop-color="#14233f"/></linearGradient>` +
+    `<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>`);
+  const R = 166, p = [];
+  // Strap above and below, with stitching and holes.
+  const strap = (y0, y1) => `<rect x="${cx - 58}" y="${y0}" width="116" height="${y1 - y0}" rx="16" fill="url(#strap)"/>` +
+    `<rect x="${cx - 49}" y="${y0 + 8}" width="98" height="${y1 - y0 - 16}" rx="10" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  p.push(`<ellipse cx="${cx + 14}" cy="${cy + 26}" rx="190" ry="196" fill="rgba(15,30,60,0.35)" filter="url(#soft)"/>`);
+  p.push(strap(cy - 380, cy - 120), strap(cy + 120, cy + 380));
+  for (const y of [cy + 250, cy + 290, cy + 330]) p.push(`<ellipse cx="${cx}" cy="${y}" rx="5" ry="6" fill="#0a1426"/>`);
+  // Lugs and crown.
+  for (const sx of [-1, 1]) for (const sy of [-1, 1])
+    p.push(`<path d="M ${cx + sx * 46} ${cy + sy * 150} L ${cx + sx * 46} ${cy + sy * 196} Q ${cx + sx * 58} ${cy + sy * 206} ${cx + sx * 70} ${cy + sy * 196} L ${cx + sx * 86} ${cy + sy * 140} Z" fill="url(#steel)"/>`);
+  p.push(`<rect x="${cx + R - 4}" y="${cy - 17}" width="22" height="34" rx="5" fill="url(#steel)"/>`);
+  for (let k = 0; k < 6; k++) p.push(`<line x1="${cx + R + 2 + k * 3}" y1="${cy - 15}" x2="${cx + R + 2 + k * 3}" y2="${cy + 15}" stroke="rgba(60,70,85,0.35)" stroke-width="1"/>`);
+  // Case, bezel, dial.
+  p.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#steel)"/><circle cx="${cx}" cy="${cy}" r="${R - 10}" fill="#6b7380"/><circle cx="${cx}" cy="${cy}" r="${R - 13}" fill="url(#dial)"/>`);
+  let rays = "";
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * 2 * Math.PI;
+    rays += `<line x1="${cx}" y1="${cy}" x2="${r2(cx + 150 * Math.cos(a))}" y2="${r2(cy + 150 * Math.sin(a))}" stroke="rgba(255,255,255,${i % 2 ? 0.035 : 0.0})" stroke-width="3"/>`;
+  }
+  p.push(rays);
+  for (let m = 0; m < 60; m++) {
+    if (m % 5 === 0) continue;
+    const a = (m / 60) * 2 * Math.PI;
+    p.push(`<line x1="${r2(cx + 140 * Math.sin(a))}" y1="${r2(cy - 140 * Math.cos(a))}" x2="${r2(cx + 146 * Math.sin(a))}" y2="${r2(cy - 146 * Math.cos(a))}" stroke="rgba(235,240,250,0.55)" stroke-width="1"/>`);
+  }
+  for (let hr = 0; hr < 12; hr++) {
+    if (hr === 3) continue; // the date window
+    const deg = hr * 30, wide = hr === 0;
+    const bar = x => `<rect x="${cx + x - 3.5}" y="${cy - 144}" width="7" height="26" rx="1.5" fill="url(#goldHand)" transform="rotate(${deg} ${cx} ${cy})"/>`;
+    p.push(wide ? bar(-6) + bar(6) : bar(0));
+  }
+  p.push(`<rect x="${cx + 90}" y="${cy - 12}" width="30" height="24" rx="2" fill="#f7f4ec" stroke="url(#goldHand)" stroke-width="1.5"/><text x="${cx + 105}" y="${cy + 6}" text-anchor="middle" font-size="15" font-weight="600" fill="#132b4a">16</text>`);
+  p.push(`<text x="${cx}" y="${cy - 62}" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="5" fill="#f3efe4">CHRONO</text>`);
+  p.push(`<text x="${cx}" y="${cy + 70}" text-anchor="middle" font-size="9.5" letter-spacing="3.5" fill="rgba(243,239,228,0.7)">AUTOMATIC</text>`);
+  // Hands at 10:09, then a ticking seconds hand.
+  const hand = (deg, len, wdt) => `<path d="M 0 ${r2(len * 0.18)} L ${-wdt} 0 L 0 ${-len} L ${wdt} 0 Z" fill="url(#goldHand)" transform="translate(${cx} ${cy}) rotate(${deg})"/>` +
+    `<path d="M 0 0 L 0 ${r2(-len * 0.9)}" stroke="rgba(90,60,10,0.45)" stroke-width="1" transform="translate(${cx} ${cy}) rotate(${deg})"/>`;
+  p.push(hand(304.5, 86, 7), hand(54, 128, 6));
+  const tick = doc.kf(`0%{transform:rotate(0deg);animation-timing-function:steps(60,end)}100%{transform:rotate(360deg)}`, 60);
+  p.push(`<g transform="translate(${cx} ${cy})"><g class="${tick}" style="${SPIN}"><circle r="148" fill="none"/>` +
+    `<line x1="0" y1="34" x2="0" y2="-138" stroke="#ff6a3d" stroke-width="2" stroke-linecap="round"/><circle cy="26" r="5" fill="#ff6a3d"/></g></g>`);
+  p.push(`<circle cx="${cx}" cy="${cy}" r="8" fill="url(#goldHand)"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ff6a3d"/>`);
+  return p.join("");
+}
+
+function layout() {
+  const fx = 20, fy = 20, bar = 46, cw = 1200, ch = 750, W = cw + 2 * fx, H = ch + bar + 2 * fy;
+  const doc = new Doc(W, H, "A store page laid out on the golden spiral: product in the 55 square, headline in 34, details in 21, price in 13, and the Buy button on the eye");
+  const ox = fx, oy = fy + bar;
+  const t = c.fibonacciTiling(cw, ch);
+  // Content sits in the same squares the spiral is drawn through.
+  const sq = t.squares.map(q => ({ n: q.n, x: ox + q.x, y: oy + q.y, w: q.width, h: q.height }));
+  const eye = { x: ox + t.eye.x, y: oy + t.eye.y };
+  const [s55, s34, s21, s13] = sq;
+  const INK = "#0f172a", SLATE = "#5b6577", NAVY = "#132b4a", ACCENT = "#a8790f";
+  doc.defs.push(
+    `<clipPath id="page"><rect x="${fx}" y="${fy}" width="${cw}" height="${ch + bar}" rx="16"/></clipPath>` +
+    `<radialGradient id="stage" cx="0.5" cy="0.46" r="0.72"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#e9eef5"/><stop offset="1" stop-color="#cfd9e6"/></radialGradient>` +
+    `<filter id="lift" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.18"/></filter>`);
+  const p = [];
+  // Page and browser chrome.
+  p.push(`<rect x="${fx}" y="${fy}" width="${cw}" height="${ch + bar}" fill="#fbfaf7"/>`);
+  p.push(`<rect x="${fx}" y="${fy}" width="${cw}" height="${bar}" fill="#eef0f4"/>`);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => p.push(`<circle cx="${fx + 24 + i * 19}" cy="${fy + 23}" r="6.5" fill="${col}"/>`));
+  p.push(`<rect x="${fx + cw / 2 - 170}" y="${fy + 11}" width="340" height="24" rx="12" fill="#ffffff" stroke="#e2e6ec"/><text x="${fx + cw / 2}" y="${fy + 27.5}" text-anchor="middle" font-size="12.5" fill="#64748b">chrono.shop/one</text>`);
+  // 55: the product on a soft stage, with colour swatches.
+  p.push(`<rect x="${r2(s55.x)}" y="${r2(s55.y)}" width="${r2(s55.w)}" height="${r2(s55.h)}" fill="url(#stage)"/>`);
+  p.push(`<g clip-path="url(#page)"><svg x="${r2(s55.x)}" y="${r2(s55.y)}" width="${r2(s55.w)}" height="${r2(s55.h)}" overflow="hidden">${watch(doc, r2(s55.w / 2), r2(s55.h / 2))}</svg></g>`);
+  const sw = [["#132b4a", "Midnight"], ["#1f4d3a", "Forest"], ["#c9ced6", "Steel"]];
+  sw.forEach(([col], i) => p.push(`<circle cx="${r2(s55.x + 44 + i * 30)}" cy="${r2(s55.y + s55.h - 40)}" r="10" fill="${col}" stroke="#ffffff" stroke-width="2"/>`));
+  p.push(`<circle cx="${r2(s55.x + 44)}" cy="${r2(s55.y + s55.h - 40)}" r="15" fill="none" stroke="${NAVY}" stroke-width="1.5"/>`);
+  p.push(`<text x="${r2(s55.x + 140)}" y="${r2(s55.y + s55.h - 35)}" font-size="14" fill="${SLATE}">Midnight blue</text>`);
+  // 34: headline.
+  p.push(`<text x="${r2(s34.x + 40)}" y="${r2(s34.y + 72)}" font-size="13" font-weight="600" letter-spacing="3" fill="${ACCENT}">NEW · CHRONO ONE</text>`);
+  p.push(`<text x="${r2(s34.x + 38)}" y="${r2(s34.y + 150)}" font-size="58" font-weight="650" letter-spacing="-1.6" fill="${INK}">Time,</text>`);
+  p.push(`<text x="${r2(s34.x + 38)}" y="${r2(s34.y + 214)}" font-size="58" font-weight="650" letter-spacing="-1.6" fill="${INK}">well kept.</text>`);
+  p.push(`<text x="${r2(s34.x + 40)}" y="${r2(s34.y + 262)}" font-size="18" fill="${SLATE}">An automatic watch with a 72-hour</text>`);
+  p.push(`<text x="${r2(s34.x + 40)}" y="${r2(s34.y + 288)}" font-size="18" fill="${SLATE}">reserve and a sunburst blue dial.</text>`);
+  p.push(`<text x="${r2(s34.x + 40)}" y="${r2(s34.y + 338)}" font-size="17" letter-spacing="2" fill="#e0a516">★★★★★</text><text x="${r2(s34.x + 140)}" y="${r2(s34.y + 337)}" font-size="14.5" fill="${SLATE}">4.9 · 2,318 reviews</text>`);
+  // 21: details.
+  p.push(`<text x="${r2(s21.x + 36)}" y="${r2(s21.y + 62)}" font-size="12" font-weight="600" letter-spacing="2.5" fill="${SLATE}">IN THE BOX</text>`);
+  ["Sapphire crystal", "100 m water resistance", "Five-year warranty", "Spare steel bracelet"].forEach((f, i) => {
+    const y = s21.y + 104 + i * 42;
+    p.push(`<circle cx="${r2(s21.x + 46)}" cy="${r2(y - 5)}" r="9" fill="${NAVY}"/><path d="M ${r2(s21.x + 41.5)} ${r2(y - 5)} l 3 3 l 5.5 -6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+    p.push(`<text x="${r2(s21.x + 64)}" y="${r2(y)}" font-size="16" fill="#1e293b">${f}</text>`);
+  });
+  // 13: price.
+  p.push(`<text x="${r2(s13.x + s13.w / 2)}" y="${r2(s13.y + s13.h / 2 + 4)}" text-anchor="middle" font-size="40" font-weight="650" letter-spacing="-1" fill="${INK}">$249</text>`);
+  p.push(`<text x="${r2(s13.x + s13.w / 2)}" y="${r2(s13.y + s13.h / 2 + 32)}" text-anchor="middle" font-size="13" fill="${SLATE}">Free shipping</text>`);
+  // The eye: the call to action.
+  p.push(`<g filter="url(#lift)"><rect x="${r2(eye.x - 54)}" y="${r2(eye.y - 23)}" width="108" height="46" rx="23" fill="${NAVY}"/></g>`);
+  p.push(`<text x="${r2(eye.x)}" y="${r2(eye.y + 5.5)}" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">Buy now</text>`);
+  // The grid the page is built on, always faintly visible.
+  for (const q of sq) p.push(`<rect x="${r2(q.x)}" y="${r2(q.y)}" width="${r2(q.w)}" height="${r2(q.h)}" fill="none" stroke="#e3e7ee" stroke-width="1"/>`);
+
+  // Overlay: each square lights up with its Fibonacci number, then the spiral draws to the button.
+  const T = 10, GOLDD = "#c8951a";
+  const { durs, delays } = c.fibonacciStagger(t.squares.map(q => q.n), 0.46, { delay: 0.16, overlap: 0.08 });
+  let ov = "";
+  t.squares.forEach((q, i) => {
+    const on = doc.kf(appearFrames(pc(0.03 + i * 0.022)), T);
+    ov += `<g class="${on}"><rect x="${r2(q.x)}" y="${r2(q.y)}" width="${r2(q.width)}" height="${r2(q.height)}" fill="none" stroke="rgba(200,149,26,0.75)" stroke-width="1.3"/>` +
+      (q.width >= 100 ? `<text x="${r2(q.x + 12)}" y="${r2(q.y + 24)}" font-size="${q.width > 400 ? 15 : 13}" font-weight="700" fill="${GOLDD}">${q.n}</text>` : "") + `</g>`;
+    const draw = doc.kf(drawFrames(pc(delays[i]), pc(delays[i] + durs[i])), T);
+    ov += `<path class="${draw}" d="${q.arc.d}" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="0" fill="none" stroke="${GOLDD}" stroke-width="${r2(3.4 * c.COMPOSITION_STROKE_WEIGHTS[Math.min(i, 9)])}" stroke-linecap="round"/>`;
+  });
+  const ring = doc.kf(appearFrames(pc(0.62)), T);
+  ov += `<circle class="${ring}" cx="${r2(t.eye.x)}" cy="${r2(t.eye.y)}" r="40" fill="none" stroke="${GOLDD}" stroke-width="2" stroke-dasharray="5 6"/>`;
+  const body = `<g clip-path="url(#page)">${p.join("")}<g transform="translate(${ox} ${oy})">${ov}</g></g>` +
+    `<rect x="${fx}" y="${fy}" width="${cw}" height="${ch + bar}" rx="16" fill="none" stroke="#d5dae2"/>`;
+  return doc.render(body);
+}
+
+/* ── composition.svg: the spiral on a real photograph ───────────────────── */
+
+function photo() {
+  const W = 1280, H = 791;
+  const doc = new Doc(W, H, "A golden spiral and its Fibonacci squares over a photo of a breaking wave, the eye on the barrel");
+  // Photo by Jeremy Bishop on Unsplash (Unsplash License), cropped to a golden rectangle
+  // so the wave's barrel lands on the spiral's eye. Embedded so it shows inside README <img>.
+  const jpg = fs.readFileSync(path.join(__dirname, "..", "assets", "photos", "wave.jpg")).toString("base64");
+  const t = c.fibonacciTiling(W, H, { fit: "stretch" });
+  doc.defs.push(
+    `<clipPath id="frame"><rect width="${W}" height="${H}" rx="18"/></clipPath>` +
+    `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.7" stop-color="rgba(0,20,30,0)"/><stop offset="1" stop-color="rgba(0,20,30,0.45)"/></linearGradient>` +
+    `<filter id="ts" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#001018" flood-opacity="0.55"/></filter>`);
+  const T = 11, span = 0.5, start = 0.12;
+  const { durs, delays } = c.fibonacciStagger(t.squares.map(q => q.n), span, { delay: start, overlap: 0.08 });
+  let squares = "";
+  t.squares.forEach((q, i) => {
+    const on = doc.kf(appearFrames(pc(delays[i] - 0.04)), T);
+    const fs_ = Math.max(11, Math.min(40, q.width * 0.06));
+    squares += `<g class="${on}"><rect x="${r2(q.x)}" y="${r2(q.y)}" width="${r2(q.width)}" height="${r2(q.height)}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>` +
+      (q.width >= 40 ? `<text x="${r2(q.x + fs_ * 0.7)}" y="${r2(q.y + fs_ * 1.45)}" font-size="${r2(fs_)}" font-weight="300" fill="#ffffff" filter="url(#ts)">${q.n}</text>` : "") + `</g>`;
+  });
+  const shadowSpiral = spiral(doc, t, { T, start, span, sw: 5, color: "rgba(0,25,35,0.35)", colorA: () => "rgba(0,0,0,0)", squares: false, lines: false, eye: false });
+  const goldSpiral = spiral(doc, t, { T, start, span, sw: 3.2, color: "#ffe39a", colorA: a => `rgba(255,227,154,${a})`, squares: false, lines: false });
+  const seq = "1 · 1 · 2 · 3 · 5 · 8 · 13 · 21 · 34 · 55";
+  const credit = "Photo: Jeremy Bishop on Unsplash";
+  const body = `<g clip-path="url(#frame)"><image href="data:image/jpeg;base64,${jpg}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>` +
+    `<rect width="${W}" height="${H}" fill="url(#shade)"/>${squares}${shadowSpiral}${goldSpiral}` +
+    `<rect x="24" y="${H - 60}" width="${r2(seq.length * 8.2 + 32)}" height="36" rx="18" fill="rgba(0,20,30,0.45)"/>` +
+    `<text x="40" y="${H - 36.5}" font-size="15" letter-spacing="1" fill="#fff4d2">${seq}</text>` +
+    `<text x="${W - 24}" y="${H - 34}" text-anchor="end" font-size="13" fill="rgba(255,255,255,0.78)" filter="url(#ts)">${credit}</text></g>`;
   return doc.render(body);
 }
 
@@ -360,7 +620,9 @@ if (process.env.HEADER_VARIANTS) {
 fs.mkdirSync(OUT, { recursive: true });
 const files = {
   "header.svg": header({ flipX: true, flipY: true }), // option D: the spiral rises toward the headline
-  "composition.svg": composition(),
+  "composition.svg": photo(),
+  "before-after.svg": beforeAfter(),
+  "layout.svg": layout(),
   "frames.svg": frames(),
   "gauges.svg": gauges(),
   "progress-and-loader.svg": progressAndLoader(),

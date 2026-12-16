@@ -77,6 +77,32 @@ function PhotoWithSpiral({ src, ratio }: { src: string; ratio: number }) {
 }
 ```
 
+Put the subject on the eye: crop so it lands at about 72% across and 72% down (flip to move the eye to another corner), and line the horizon up with a φ line.
+
+### Page layout on the spiral
+
+Give each section a square in order of importance and put the call to action on the eye, where the reading path ends.
+
+```tsx
+import { fibonacciTiling } from "@/components/golden-ratio/core";
+
+function GoldenPage({ width, height }: { width: number; height: number }) {
+  const { squares, eye } = fibonacciTiling(width, height);
+  const [hero, headline, details, price] = squares; // n = 55, 34, 21, 13
+  const at = (q: { x: number; y: number; width: number; height: number }) =>
+    ({ position: "absolute", left: q.x, top: q.y, width: q.width, height: q.height }) as const;
+  return (
+    <div style={{ position: "relative", width, height }}>
+      <section style={at(hero)}>{/* product image */}</section>
+      <section style={at(headline)}>{/* headline and pitch */}</section>
+      <section style={at(details)}>{/* features */}</section>
+      <section style={at(price)}>{/* price */}</section>
+      <button style={{ position: "absolute", left: eye.x, top: eye.y, transform: "translate(-50%, -50%)" }}>Buy now</button>
+    </div>
+  );
+}
+```
+
 ### Score with confidence
 
 ```tsx

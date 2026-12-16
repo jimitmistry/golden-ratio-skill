@@ -68,17 +68,44 @@ The agent reads [`SKILL.md`](SKILL.md), copies the components from `src/` into y
 
 Every image below is generated from the skill's own geometry code (`npm run assets`), so it shows exactly what the components draw.
 
-### A golden spiral that composes your images
+### A golden spiral that composes your photographs
 
-<img src="assets/composition.svg" alt="A golden spiral drawn over a sunset, converging on the sun" width="100%">
+<img src="assets/composition.svg" alt="A golden spiral and its Fibonacci squares, numbered 55, 34, 21 and 13, drawn over a photo of a breaking wave, with the eye on the barrel" width="100%">
 
-`FibonacciSpiral` draws the arc spiral on a true Fibonacci tiling, from the outer sweep inward to the eye, which sits on the sun.
+The wave already curls along the golden spiral. Cropped to a golden rectangle, the barrel lands exactly on the eye, and the Fibonacci squares (55, 34, 21, 13, 8 ...) show the proportions the eye follows. Use it as a crop guide in a photo editor, a portfolio or a gallery.
 
 ```tsx
-<div style={{ position: "relative", aspectRatio: "16 / 10" }}>
-  <img src="/sunset.jpg" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-  <FibonacciSpiral aspectRatio={1.6} showTilingSquares />
+<div style={{ position: "relative", aspectRatio: "1.618" }}>
+  <img src="/wave.jpg" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+  <FibonacciSpiral aspectRatio={1.618} showTilingSquares />
 </div>
+```
+
+<sub>Photo by [Jeremy Bishop](https://unsplash.com/@jeremybishop) on [Unsplash](https://unsplash.com/photos/OXMX3R0KKx0).</sub>
+
+### Why it works: centered vs. on the spiral
+
+<img src="assets/before-after.svg" alt="The same lighthouse scene twice: centered with the horizon in the middle, and composed on the golden spiral with the horizon on a phi line and the lamp on the eye" width="100%">
+
+Centered, the horizon splits the frame and the eye stops in the middle. On the spiral, the horizon sits on a φ line, the lamp sits on the eye, and the long sweep of the curve leads the viewer to it. `flipY` puts the eye in the upper corner for this scene.
+
+```tsx
+<FibonacciSpiral aspectRatio={1.6} flipY showTilingSquares />
+```
+
+### Layouts with a reading order built in
+
+<img src="assets/layout.svg" alt="A store page whose sections fill the Fibonacci squares: the watch in 55, the headline in 34, details in 21, the price in 13, and the Buy button on the spiral's eye" width="100%">
+
+The same tiling divides a page. Each section gets a square in order of importance, from the product image (55) to the headline (34), the details (21) and the price (13), and the call to action sits on the eye, where the spiral ends and the reader's gaze arrives.
+
+```tsx
+import { fibonacciTiling } from "@/components/golden-ratio/core";
+
+const { squares, eye } = fibonacciTiling(1200, 750);
+const [product, headline, details, price] = squares; // n = 55, 34, 21, 13
+// Place each section at its square's x, y, width and height,
+// and put the Buy button at eye.x, eye.y.
 ```
 
 ### Any frame, any corner
