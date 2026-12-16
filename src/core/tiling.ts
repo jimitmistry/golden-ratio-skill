@@ -1,5 +1,5 @@
 /**
- * golden-ratio-ui/core/tiling
+ * golden-ratio/core/tiling
  *
  * Fibonacci tiling and arc spiral for ANY frame size, orientation and corner.
  *

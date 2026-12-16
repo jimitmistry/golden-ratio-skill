@@ -1,8 +1,8 @@
 /**
- * golden-ratio-ui
+ * golden-ratio
  *
- *   import { FibonacciSpiral, GoldenRatioOverlay, FibonacciScoreArc } from "golden-ratio-ui";
- *   import { fibonacciTiling, spiralSvg } from "golden-ratio-ui/core";   // no React needed
+ *   import { FibonacciSpiral, GoldenRatioOverlay, FibonacciScoreArc } from "golden-ratio";
+ *   import { fibonacciTiling, spiralSvg } from "golden-ratio/core";   // no React needed
  */
 
 export { FibonacciSpiral, SPIRAL_DEFAULTS } from "./react/FibonacciSpiral";

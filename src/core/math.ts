@@ -1,5 +1,5 @@
 /**
- * golden-ratio-ui/core/math
+ * golden-ratio/core/math
  *
  * Shared constants and path builders for every component in the library.
  * Framework-free: no React, no DOM.

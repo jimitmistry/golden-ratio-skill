@@ -1,5 +1,5 @@
 /**
- * golden-ratio-ui/core/svg
+ * golden-ratio/core/svg
  *
  * Static SVG export of the golden spiral, as a self-contained string: for share
  * images, print, Open Graph cards, server rendering or any framework.

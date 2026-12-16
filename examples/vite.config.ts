@@ -9,8 +9,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      { find: /^golden-ratio-ui\/core$/, replacement: fileURLToPath(new URL("../src/core/index.ts", import.meta.url)) },
-      { find: /^golden-ratio-ui$/, replacement: fileURLToPath(new URL("../src/index.ts", import.meta.url)) },
+      { find: /^golden-ratio\/core$/, replacement: fileURLToPath(new URL("../src/core/index.ts", import.meta.url)) },
+      { find: /^golden-ratio$/, replacement: fileURLToPath(new URL("../src/index.ts", import.meta.url)) },
     ],
   },
 });

@@ -11,8 +11,8 @@ import {
   FibonacciSpiral,
   GoldenRatioOverlay,
   PRESETS,
-} from "golden-ratio-ui";
-import { GOLDEN_ANGLE, PHI, PHI_SIZES, phyllotaxis, spiralSvg } from "golden-ratio-ui/core";
+} from "golden-ratio";
+import { GOLDEN_ANGLE, PHI, PHI_SIZES, phyllotaxis, spiralSvg } from "golden-ratio/core";
 
 const GOLD = PRESETS.gold;
 const LOCAL_TEST_PHOTO = "./local/test-photo.jpg"; // gitignored; use "Choose image" for your own
@@ -32,17 +32,17 @@ function Hero() {
   return (
     <header className="hero">
       <div>
-        <div className="kicker">golden-ratio-ui</div>
+        <div className="kicker">golden-ratio-skill</div>
         <h1>Science is art,<br />and art is science.</h1>
         <p className="pitch">
           The same proportion shapes a nautilus shell, a sunflower head and the
-          frame of a great photograph. golden-ratio-ui turns it into components:
+          frame of a great photograph. golden-ratio-skill turns it into components:
           a golden spiral that composes your images, scores that grow like a
           shell, loaders that bloom like a sunflower, and layouts cut on φ. Every
           curve is computed, every motion is timed on Fibonacci numbers, and all
           of it is meant to be beautiful.
         </p>
-        <pre className="install">npm install golden-ratio-ui motion react</pre>
+        <pre className="install">git clone https://github.com/jimitmistry/golden-ratio-skill ~/.claude/skills/golden-ratio</pre>
       </div>
       <div className="hero-art"><FibonacciLoader size={300} seeds={233} period={2.4} loadingLabel="Golden-angle sunflower" /></div>
     </header>
@@ -318,7 +318,7 @@ function Export() {
   ];
   return (
     <Section id="export" kicker="09 · Anywhere" title="Static SVG, no React required"
-      note={<><code>spiralSvg()</code> from <code>golden-ratio-ui/core</code> returns a self-contained SVG string: for print, share images or the server.</>}>
+      note={<><code>spiralSvg()</code> from <code>golden-ratio/core</code> returns a self-contained SVG string: for print, share images or the server.</>}>
       <div className="frames">
         {variants.map((v, i) => (
           <figure key={v.name} style={{ flex: `${i === 2 ? 0.625 : 1.6} 1 0` }}>
@@ -344,7 +344,7 @@ function App() {
       <Editorial />
       <Nature />
       <Export />
-      <footer>Science is art and art is science. · golden-ratio-ui · MIT</footer>
+      <footer>Science is art and art is science. · golden-ratio-skill · MIT</footer>
     </main>
   );
 }

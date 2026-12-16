@@ -1,5 +1,5 @@
 /**
- * golden-ratio-ui/core/color
+ * golden-ratio/core/color
  *
  * Colour presets and an alpha helper that accepts any CSS colour.
  */

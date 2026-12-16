@@ -11,7 +11,7 @@
     "esModuleInterop": true,
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "types": ["vitest/globals", "node"],
-    "paths": { "golden-ratio-ui": ["./src/index.ts"], "golden-ratio-ui/core": ["./src/core/index.ts"] }
+    "paths": { "golden-ratio": ["./src/index.ts"], "golden-ratio/core": ["./src/core/index.ts"] }
   },
   "include": ["src", "tests", "examples"]
 }

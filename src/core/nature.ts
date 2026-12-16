@@ -1,5 +1,5 @@
 /**
- * golden-ratio-ui/core/nature
+ * golden-ratio/core/nature
  *
  * Phyllotaxis: how sunflowers, pinecones and daisies pack their seeds. Each new
  * seed turns by the golden angle (≈ 137.508°, the circle divided in the golden

@@ -1,50 +1,16 @@
 {
-  "name": "golden-ratio-ui",
+  "name": "golden-ratio-skill",
   "version": "0.1.0",
-  "description": "Golden-ratio and Fibonacci React components: animated spiral overlays, score arcs, loaders and layout grids, plus a framework-free geometry core.",
+  "private": true,
+  "description": "An Agent Skill for golden-ratio and Fibonacci design: React components and a framework-free geometry core that agents copy into projects. Not published to npm.",
   "license": "MIT",
   "author": "Jimit Mistry",
   "type": "module",
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./core": {
-      "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "skill",
-    "README.md",
-    "LICENSE"
-  ],
-  "keywords": [
-    "golden ratio",
-    "fibonacci",
-    "spiral",
-    "react",
-    "svg",
-    "motion",
-    "composition",
-    "design system"
-  ],
   "scripts": {
-    "build": "tsup && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "vite examples",
     "build:examples": "vite build examples"
-  },
-  "peerDependencies": {
-    "motion": ">=11",
-    "react": ">=18"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -54,7 +20,6 @@
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsup": "^9.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

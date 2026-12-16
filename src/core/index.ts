@@ -1,7 +1,7 @@
 /**
- * golden-ratio-ui/core: framework-free geometry, timing and SVG export.
+ * golden-ratio/core: framework-free geometry, timing and SVG export.
  *
- *   import { fibonacciTiling, spiralSvg, phyllotaxis, goldenSplit, PHI } from "golden-ratio-ui/core";
+ *   import { fibonacciTiling, spiralSvg, phyllotaxis, goldenSplit, PHI } from "golden-ratio/core";
  */
 
 export {
