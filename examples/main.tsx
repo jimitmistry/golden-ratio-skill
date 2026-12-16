@@ -42,7 +42,7 @@ function Hero() {
           curve is computed, every motion is timed on Fibonacci numbers, and all
           of it is meant to be beautiful.
         </p>
-        <pre className="install">git clone https://github.com/jimitmistry/golden-ratio-skill ~/.claude/skills/golden-ratio</pre>
+        <pre className="install">git clone https://github.com/jimitmistry/golden-ratio-skill ~/.agents/skills/golden-ratio-skill</pre>
       </div>
       <div className="hero-art"><FibonacciLoader size={300} seeds={233} period={2.4} loadingLabel="Golden-angle sunflower" /></div>
     </header>

@@ -21,15 +21,40 @@ The same proportion shapes a nautilus shell, the seeds of a sunflower and the fr
 
 ## Install
 
-For Claude Code, clone the skill into your skills folder:
+golden-ratio-skill follows the open [Agent Skills](https://agentskills.io) standard: a folder with a `SKILL.md` file. It works with any coding agent that supports skills.
+
+**Any agent.** Clone the repository into the folder where your agent looks for skills, keeping the folder name `golden-ratio-skill` (the standard requires the folder to match the skill's name):
 
 ```bash
-git clone https://github.com/jimitmistry/golden-ratio-skill ~/.claude/skills/golden-ratio
+git clone https://github.com/jimitmistry/golden-ratio-skill <your-agent-skills-folder>/golden-ratio-skill
 ```
 
-To scope it to one project, clone it into that project's `.claude/skills/golden-ratio` instead. Any agent that reads `SKILL.md` skills can use the same folder.
+`~/.agents/skills/` is the shared location that most agents read, so this one command covers several of them:
 
-Then just ask, for example:
+```bash
+git clone https://github.com/jimitmistry/golden-ratio-skill ~/.agents/skills/golden-ratio-skill
+```
+
+**Per agent**, from each vendor's documentation:
+
+| Agent | For you (all projects) | For one project |
+|---|---|---|
+| OpenAI Codex | `~/.agents/skills/` | `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` or `~/.agents/skills/`, or run `gemini skills install https://github.com/jimitmistry/golden-ratio-skill.git` | `.gemini/skills/` or `.agents/skills/` |
+| GitHub Copilot (incl. VS Code) | `~/.copilot/skills/` or `~/.agents/skills/` | `.github/skills/`, `.agents/skills/` or `.claude/skills/` |
+| OpenCode | `~/.config/opencode/skills/` or `~/.agents/skills/` | `.opencode/skills/` or `.agents/skills/` |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Any other agent | the folder its skills documentation names | |
+
+Using Claude Code alongside the others? Clone once into `~/.agents/skills/` and link it:
+
+```bash
+ln -s ~/.agents/skills/golden-ratio-skill ~/.claude/skills/golden-ratio-skill
+```
+
+To update later, run `git pull` inside the folder.
+
+### Then just ask
 
 - *"Put a golden spiral over the hero photo, with the eye on the subject."*
 - *"Show these review scores as Fibonacci gauges, with confidence."*

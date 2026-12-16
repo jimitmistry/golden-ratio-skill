@@ -1,9 +1,9 @@
 ---
-name: golden-ratio
+name: golden-ratio-skill
 description: Golden-ratio and Fibonacci design for web projects. Brings in ready-made React components (golden spiral composition overlay, spiral score / confidence / progress gauges, a sunflower phyllotaxis loader, a Fibonacci-step ruler, a golden-rectangle layout grid) and a framework-free geometry core (Fibonacci tiling for any frame, golden angle, phyllotaxis, φ splits, Fibonacci timing, static SVG export). Use when a user wants a golden spiral or composition guide on an image, golden-ratio layouts or type scales, Fibonacci-shaped indicators or loaders, or a golden-spiral SVG for print, share or OG images. Not for general charts, unrelated animation, or layouts that don't call for golden-ratio proportions.
 ---
 
-# golden-ratio
+# golden-ratio-skill
 
 Science is art, and art is science. This skill carries its own source code: copy the parts a project needs into it. There is no npm package to install.
 
