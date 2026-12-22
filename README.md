@@ -83,15 +83,17 @@ The wave already curls along the golden spiral. Cropped to a golden rectangle, t
 
 <sub>Photo by [Jeremy Bishop](https://unsplash.com/@jeremybishop) on [Unsplash](https://unsplash.com/photos/OXMX3R0KKx0).</sub>
 
-### Why it works: centered vs. on the spiral
+### Why it works: framing a film still
 
-<img src="assets/before-after.svg" alt="The same lighthouse scene twice: centered with the horizon in the middle, and composed on the golden spiral with the horizon on a phi line and the lamp on the eye" width="100%">
+<img src="assets/film-frame.svg" alt="A widescreen 2.39:1 frame of a figure leaning on a long wall under two strip lights, cut two ways: centered, then reframed so the figure sits on the golden spiral's eye" width="100%">
 
-Centered, the horizon splits the frame and the eye stops in the middle. On the spiral, the horizon sits on a φ line, the lamp sits on the eye, and the long sweep of the curve leads the viewer to it. `flipY` puts the eye in the upper corner for this scene.
+The same frame, cut two ways. Centered, the figure fills the middle and the eye stops there. Reframed on the spiral, the figure sits on the eye, and the strip lights and the long empty wall become the sweep that leads to it. The tiling follows any aspect ratio, including widescreen cinema.
 
 ```tsx
-<FibonacciSpiral aspectRatio={1.6} flipY showTilingSquares />
+<FibonacciSpiral aspectRatio={2.39} showTilingSquares />
 ```
+
+<sub>Photo by [Jesse G-C](https://unsplash.com/@jessegc_) on [Unsplash](https://unsplash.com/photos/OAqakpGbYY0).</sub>
 
 ### Layouts with a reading order built in
 

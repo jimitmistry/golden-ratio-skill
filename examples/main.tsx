@@ -14,7 +14,7 @@ import {
 } from "golden-ratio";
 import { GOLDEN_ANGLE, PHI, PHI_SIZES, fibonacciTiling, phyllotaxis, spiralSvg } from "golden-ratio/core";
 import wavePhoto from "../assets/photos/wave.jpg";
-import beforeAfter from "../assets/before-after.svg";
+import filmFrame from "../assets/film-frame.svg";
 
 const GOLD = PRESETS.gold;
 
@@ -122,9 +122,10 @@ function PhotoSpiral() {
 
 function WhyItWorks() {
   return (
-    <Section id="why" kicker="02 · Why it works" title="Centered vs. on the spiral"
-      note="Centered, the horizon splits the frame and the eye stops in the middle. On the spiral, the horizon sits on a φ line, the lamp sits on the eye, and the long sweep of the curve leads the viewer to it.">
-      <img src={beforeAfter} alt="The same lighthouse scene centered, and composed on the golden spiral" style={{ width: "100%", display: "block", borderRadius: 14 }} />
+    <Section id="why" kicker="02 · Why it works" title="Framing a film still"
+      note="The same widescreen frame, cut two ways. Centered, the figure fills the middle and the eye stops there. Reframed on the spiral, the figure sits on the eye, and the strip lights and the long empty wall lead to it.">
+      <img src={filmFrame} alt="A widescreen frame cut two ways: the figure centered, then on the golden spiral's eye" style={{ width: "100%", display: "block", borderRadius: 14 }} />
+      <p className="credit">Photo by <a href="https://unsplash.com/@jessegc_">Jesse G-C</a> on <a href="https://unsplash.com/photos/OAqakpGbYY0">Unsplash</a></p>
     </Section>
   );
 }

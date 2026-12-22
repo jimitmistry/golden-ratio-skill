@@ -116,124 +116,42 @@ function header(flip = {}, shade = HEADER_SHADES.brown) {
 
 /* ── composition.svg: the spiral on a scene, eye on the sun ─────────────── */
 
-/* ── Shared helpers for the scene examples ──────────────────────────────── */
-
-/** Small deterministic PRNG so every render is identical. */
-function rng(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/* ── Shared helper for the scene examples ───────────────────────────────── */
 
 /** A CSS rotation about the centre of an element's own box (needs a symmetric box). */
 const SPIN = "transform-box:fill-box;transform-origin:50% 50%";
 
-/* ── before-after.svg: the same lighthouse centered, then on the spiral ─── */
+/* ── film-frame.svg: a cut between two shots of the same widescreen frame ── */
 
-/** A dusk lighthouse scene in a w×h panel. lamp = lantern centre, horizonY = horizon, base = tower foot. */
-function lighthouseScene(doc, id, w, h, { lamp, horizonY: hz, base }) {
-  const { x: lx, y: ly } = lamp;
-  const rand = rng(7);
-  doc.defs.push(
-    `<clipPath id="clip${id}"><rect width="${w}" height="${h}" rx="14"/></clipPath>` +
-    `<linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="${r2(hz)}" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#070b24"/><stop offset="0.42" stop-color="#1d2560"/><stop offset="0.74" stop-color="#5d4a86"/><stop offset="0.9" stop-color="#d98a86"/><stop offset="1" stop-color="#f7c08a"/></linearGradient>` +
-    `<linearGradient id="sea${id}" x1="0" y1="${r2(hz)}" x2="0" y2="${h}" gradientUnits="userSpaceOnUse">` +
-    `<stop offset="0" stop-color="#4a4778"/><stop offset="0.18" stop-color="#232a5c"/><stop offset="1" stop-color="#060a1c"/></linearGradient>` +
-    `<radialGradient id="haze${id}" cx="${r2(lx / w)}" cy="1" r="0.55"><stop offset="0" stop-color="rgba(255,190,140,0.35)"/><stop offset="1" stop-color="rgba(255,190,140,0)"/></radialGradient>` +
-    `<radialGradient id="lamp${id}"><stop offset="0" stop-color="rgba(255,240,195,1)"/><stop offset="0.18" stop-color="rgba(255,220,140,0.6)"/><stop offset="1" stop-color="rgba(255,214,130,0)"/></radialGradient>` +
-    `<linearGradient id="beam${id}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="rgba(255,232,175,0.5)"/><stop offset="0.6" stop-color="rgba(255,232,175,0.12)"/><stop offset="1" stop-color="rgba(255,232,175,0)"/></linearGradient>` +
-    `<linearGradient id="wall${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbf6ec"/><stop offset="0.65" stop-color="#e4dccd"/><stop offset="1" stop-color="#a79d90"/></linearGradient>` +
-    `<linearGradient id="band${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9483b"/><stop offset="0.65" stop-color="#b23328"/><stop offset="1" stop-color="#7c2019"/></linearGradient>`);
-
-  const p = [];
-  p.push(`<rect width="${w}" height="${r2(hz)}" fill="url(#sky${id})"/>`);
-  // Stars, a few of them twinkling.
-  for (let i = 0; i < 46; i++) {
-    const x = rand() * w, y = rand() * hz * 0.72, r = 0.5 + rand() * 1.1, o = 0.35 + rand() * 0.55;
-    const tw = i % 6 === 0 ? ` class="${doc.kf(`0%,100%{opacity:${r2(o)}}50%{opacity:0.1}`, r2(2.5 + rand() * 3), r2(-rand() * 4))}"` : "";
-    p.push(`<circle${tw} cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#fff" opacity="${r2(o)}"/>`);
-  }
-  // Low cloud streaks catching the last light.
-  for (const [cx, cy, rx, o] of [[w * 0.22, hz - 26, 120, 0.22], [w * 0.7, hz - 44, 150, 0.16], [w * 0.45, hz - 14, 90, 0.2]])
-    p.push(`<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${rx}" ry="3.5" fill="rgba(255,196,170,${o})"/>`);
-  // Distant headlands.
-  p.push(`<path d="M 0 ${r2(hz)} L 0 ${r2(hz - 16)} Q ${r2(w * 0.06)} ${r2(hz - 26)} ${r2(w * 0.13)} ${r2(hz - 12)} Q ${r2(w * 0.2)} ${r2(hz - 6)} ${r2(w * 0.27)} ${r2(hz)} Z" fill="#2b2a5a"/>`);
-  p.push(`<path d="M ${r2(w * 0.82)} ${r2(hz)} Q ${r2(w * 0.88)} ${r2(hz - 9)} ${r2(w * 0.95)} ${r2(hz - 4)} L ${w} ${r2(hz - 5)} L ${w} ${r2(hz)} Z" fill="#33326a"/>`);
-  // Sea, a warm haze on the horizon, and wave lines that grow towards the viewer.
-  p.push(`<rect y="${r2(hz)}" width="${w}" height="${r2(h - hz)}" fill="url(#sea${id})"/>`);
-  p.push(`<rect y="${r2(hz - 40)}" width="${w}" height="80" fill="url(#haze${id})"/>`);
-  p.push(`<line x1="0" y1="${r2(hz)}" x2="${w}" y2="${r2(hz)}" stroke="rgba(255,214,170,0.45)" stroke-width="1"/>`);
-  for (let i = 0; i < 40; i++) {
-    const d = rand(), y = hz + 4 + d * d * (h - hz - 6), len = 10 + d * 70, x = rand() * w;
-    p.push(`<line x1="${r2(x)}" y1="${r2(y)}" x2="${r2(x + len)}" y2="${r2(y)}" stroke="rgba(180,190,255,${r2(0.06 + d * 0.1)})" stroke-width="${r2(0.8 + d * 1.4)}" stroke-linecap="round"/>`);
-  }
-  // The lamp's reflection, shimmering.
-  const shimmer = doc.kf(`0%,100%{opacity:.85}50%{opacity:.45}`, 1.6);
-  let refl = "";
-  for (let i = 0; i < 16; i++) {
-    const y = hz + 5 + i * i * 0.9 + i * 4, half = 4 + i * 1.6 + rand() * 6, jit = (rand() - 0.5) * (4 + i);
-    if (y > h) break;
-    refl += `<line x1="${r2(lx + jit - half)}" y1="${r2(y)}" x2="${r2(lx + jit + half)}" y2="${r2(y)}" stroke="rgba(255,214,140,${r2(0.55 * (1 - i / 16))})" stroke-width="${r2(1.2 + i * 0.12)}" stroke-linecap="round"/>`;
-  }
-  p.push(`<g class="${shimmer}">${refl}</g>`);
-  // A sweeping beam (rotates about the lamp).
-  const L = lx + 60, s = 34;
-  const sweep = doc.kf(`0%,100%{transform:rotate(-9deg);animation-timing-function:ease-in-out}50%{transform:rotate(8deg);animation-timing-function:ease-in-out}`, 7);
-  p.push(`<g transform="translate(${r2(lx)} ${r2(ly)})"><g class="${sweep}" style="transform-box:fill-box;transform-origin:100% 50%"><path d="M 0 -3 L ${r2(-L)} ${-s} L ${r2(-L)} ${s} L 0 3 Z" fill="url(#beam${id})"/></g></g>`);
-  // The rock the lighthouse stands on, with foam at its feet.
-  p.push(`<path d="M ${r2(lx - 150)} ${h} L ${r2(lx - 118)} ${r2(base + 34)} L ${r2(lx - 78)} ${r2(base + 12)} L ${r2(lx - 40)} ${r2(base + 4)} L ${r2(lx - 8)} ${r2(base - 2)} L ${r2(lx + 30)} ${r2(base + 2)} L ${r2(lx + 74)} ${r2(base + 16)} L ${r2(lx + 120)} ${r2(base + 30)} L ${r2(lx + 170)} ${h} Z" fill="#16163a"/>`);
-  p.push(`<path d="M ${r2(lx - 96)} ${h} L ${r2(lx - 70)} ${r2(base + 30)} L ${r2(lx - 20)} ${r2(base + 14)} L ${r2(lx + 40)} ${r2(base + 22)} L ${r2(lx + 96)} ${r2(base + 44)} L ${r2(lx + 120)} ${h} Z" fill="#0c0c26"/>`);
-  p.push(`<path d="M ${r2(lx - 78)} ${r2(base + 12)} L ${r2(lx - 40)} ${r2(base + 4)} L ${r2(lx - 8)} ${r2(base - 2)}" fill="none" stroke="rgba(255,190,150,0.18)" stroke-width="1.2"/>`);
-  const foam = doc.kf(`0%,100%{opacity:.75}50%{opacity:.3}`, 2.4);
-  p.push(`<g class="${foam}" fill="none" stroke="rgba(235,240,255,0.6)" stroke-width="1.5" stroke-linecap="round">` +
-    `<path d="M ${r2(lx - 160)} ${r2(h - 6)} q 10 -6 20 0 t 20 0"/><path d="M ${r2(lx + 150)} ${r2(h - 8)} q 10 -6 20 0 t 20 0"/></g>`);
-  // The lighthouse: tapered tower, two bands, gallery, lantern and dome.
-  const top = ly + 16, th = base - top, wt = 18, wb = 32;
-  const hw = f => (wt + (wb - wt) * f) / 2, yAt = f => top + th * f;
-  const quad = (f0, f1, fill) => `<path d="M ${r2(lx - hw(f0))} ${r2(yAt(f0))} L ${r2(lx + hw(f0))} ${r2(yAt(f0))} L ${r2(lx + hw(f1))} ${r2(yAt(f1))} L ${r2(lx - hw(f1))} ${r2(yAt(f1))} Z" fill="${fill}"/>`;
-  p.push(quad(0, 1, `url(#wall${id})`), quad(0.2, 0.36, `url(#band${id})`), quad(0.58, 0.74, `url(#band${id})`));
-  p.push(`<rect x="${r2(lx - 2.5)}" y="${r2(yAt(0.45))}" width="5" height="8" rx="2" fill="#2a2440"/><rect x="${r2(lx - 2.5)}" y="${r2(yAt(0.82))}" width="5" height="8" rx="2" fill="#2a2440"/>`);
-  p.push(`<path d="M ${r2(lx - 5)} ${r2(base)} L ${r2(lx - 5)} ${r2(base - 12)} Q ${r2(lx)} ${r2(base - 18)} ${r2(lx + 5)} ${r2(base - 12)} L ${r2(lx + 5)} ${r2(base)} Z" fill="#2a2440"/>`);
-  p.push(`<rect x="${r2(lx - 16)}" y="${r2(ly + 12)}" width="32" height="4.5" rx="1" fill="#1f1d36"/>`);
-  p.push(`<path d="M ${r2(lx - 15)} ${r2(ly + 4)} L ${r2(lx + 15)} ${r2(ly + 4)}" stroke="#1f1d36" stroke-width="1.3"/>`);
-  for (let k = -2; k <= 2; k++) p.push(`<line x1="${r2(lx + k * 7)}" y1="${r2(ly + 4)}" x2="${r2(lx + k * 7)}" y2="${r2(ly + 12)}" stroke="#1f1d36" stroke-width="1"/>`);
-  p.push(`<rect x="${r2(lx - 9)}" y="${r2(ly - 10)}" width="18" height="15" fill="#ffe7a8"/>`);
-  p.push(`<path d="M ${r2(lx - 3)} ${r2(ly - 10)} L ${r2(lx - 3)} ${r2(ly + 5)} M ${r2(lx + 3)} ${r2(ly - 10)} L ${r2(lx + 3)} ${r2(ly + 5)}" stroke="rgba(60,40,30,0.5)" stroke-width="0.8"/>`);
-  p.push(`<path d="M ${r2(lx - 12)} ${r2(ly - 10)} Q ${r2(lx)} ${r2(ly - 26)} ${r2(lx + 12)} ${r2(ly - 10)} Z" fill="#9b2d24"/><line x1="${r2(lx)}" y1="${r2(ly - 18)}" x2="${r2(lx)}" y2="${r2(ly - 25)}" stroke="#1f1d36" stroke-width="1.4"/>`);
-  const glow = doc.kf(`0%,100%{opacity:.8}50%{opacity:1}`, 2.6);
-  p.push(`<circle class="${glow}" cx="${r2(lx)}" cy="${r2(ly - 2)}" r="58" fill="url(#lamp${id})"/><circle cx="${r2(lx)}" cy="${r2(ly - 2)}" r="4" fill="#fffaf0"/>`);
-  return `<g clip-path="url(#clip${id})">${p.join("")}</g>`;
-}
-
-/** A small label pill in a panel corner. */
-const pill = (x, y, text, fg, bg) =>
-  `<rect x="${x}" y="${y}" width="${r2(text.length * 8.6 + 28)}" height="26" rx="13" fill="${bg}"/>` +
-  `<text x="${x + 13}" y="${y + 17.5}" font-size="12.5" font-weight="600" letter-spacing="1" fill="${fg}">${text}</text>`;
-
-function beforeAfter() {
-  const pw = 600, ph = 375, gap = 26, top = 22, W = gap * 3 + pw * 2, H = top + ph + 68;
-  const doc = new Doc(W, H, "The same lighthouse composed two ways: centered, and on the golden spiral");
-  let body = `<rect width="${W}" height="${H}" rx="18" fill="#0e0f14"/>`;
-  // Before: tower and horizon dead centre.
-  const bx = gap;
-  body += `<g transform="translate(${bx} ${top})">` +
-    lighthouseScene(doc, "b", pw, ph, { lamp: { x: pw / 2, y: 120 }, horizonY: ph / 2, base: 300 }) +
-    `<g stroke="rgba(255,255,255,0.28)" stroke-dasharray="4 6"><line x1="${pw / 2}" y1="0" x2="${pw / 2}" y2="${ph}"/><line x1="0" y1="${ph / 2}" x2="${pw}" y2="${ph / 2}"/></g>` +
-    pill(14, 14, "CENTERED", "#e6e8ef", "rgba(10,12,30,0.6)") + `</g>`;
-  body += `<text x="${bx + pw / 2}" y="${top + ph + 32}" text-anchor="middle" font-size="16" fill="${MUTED}">The horizon cuts the frame in half and the eye stops in the middle.</text>`;
-  // After: horizon on a φ line, lamp on the spiral's eye.
-  const ax = gap * 2 + pw;
-  const t = c.fibonacciTiling(pw, ph, { fit: "stretch", flipY: true });
-  const hz = ph / c.PHI; // the lower φ line
-  body += `<g transform="translate(${ax} ${top})">` +
-    lighthouseScene(doc, "a", pw, ph, { lamp: { x: t.eye.x, y: t.eye.y + 2 }, horizonY: hz, base: hz + 68 }) +
-    `<g clip-path="url(#clipa)">` + spiral(doc, t, { T: 9, sw: 2.6, span: 0.5, color: "#ffd98a", colorA: a => `rgba(255,217,138,${a})`, eye: false }) + `</g>` +
-    pill(14, 14, "GOLDEN SPIRAL", "#1a1408", "#ffd98a") + `</g>`;
-  body += `<text x="${ax + pw / 2}" y="${top + ph + 32}" text-anchor="middle" font-size="16" fill="${GOLD}">The horizon sits on a φ line and the sweep carries the eye to the light.</text>`;
+function filmFrame() {
+  const W = 1280, P = 536, BAR = 46, H = P + 2 * BAR; // a 2.39:1 picture between letterbox bars
+  const doc = new Doc(W, H, "A widescreen film frame cut two ways: the figure centered, then on the golden spiral's eye");
+  // Photo by Jesse G-C on Unsplash (Unsplash License). Both shots are 2.39:1 crops of the same frame:
+  // shot A centres the figure, shot B puts the figure on the spiral's eye.
+  const jpg = name => fs.readFileSync(path.join(__dirname, "..", "assets", "photos", name)).toString("base64");
+  const t = c.fibonacciTiling(W, P, { fit: "stretch" });
+  const T = 12, CUT = 0.34;
+  doc.defs.push(`<clipPath id="film"><rect width="${W}" height="${H}" rx="16"/></clipPath>`);
+  // Shot B is what shows without motion; the loop opens on shot A, then cuts to B.
+  const cut = (aFirst) => {
+    const [a, b] = aFirst ? [1, 0] : [0, 1];
+    return `0%{opacity:${a}}${r2(pc(CUT) - 0.05)}%{opacity:${a}}${pc(CUT)}%{opacity:${b}}99.5%{opacity:${b}}100%{opacity:${a}}`;
+  };
+  const showA = doc.kf(cut(true), T), showB = doc.kf(cut(false), T);
+  const label = (text, color) => `<text x="28" y="${r2(BAR / 2 + 5)}" font-size="13" font-weight="600" letter-spacing="3" fill="${color}">${text}</text>`;
+  const caption = text => `<text x="28" y="${r2(H - BAR / 2 + 5)}" font-size="14.5" fill="#c9cfd4">${text}</text>`;
+  const shotA =
+    `<image href="data:image/jpeg;base64,${jpg("film-centered.jpg")}" y="${BAR}" width="${W}" height="${P}"/>` +
+    `<g stroke="rgba(255,255,255,0.3)" stroke-dasharray="5 7"><line x1="${W / 2}" y1="${BAR}" x2="${W / 2}" y2="${BAR + P}"/><line x1="0" y1="${BAR + P / 2}" x2="${W}" y2="${BAR + P / 2}"/></g>` +
+    label("SHOT A · CENTERED", "#d5d9de") + caption("The eye lands dead centre and stops there.");
+  const shotB =
+    `<image href="data:image/jpeg;base64,${jpg("film-spiral.jpg")}" y="${BAR}" width="${W}" height="${P}"/>` +
+    `<g transform="translate(0 ${BAR})">${spiral(doc, t, { T, start: CUT + 0.04, span: 0.4, sw: 2.8, color: "#ffd98a", colorA: a => `rgba(255,217,138,${a})` })}</g>` +
+    label("SHOT B · ON THE GOLDEN SPIRAL", "#ffd98a") + caption("The lights and the long empty wall carry the eye to the figure.");
+  const body = `<g clip-path="url(#film)"><rect width="${W}" height="${H}" fill="#000"/>` +
+    `<g class="${showA}" opacity="0">${shotA}</g><g class="${showB}">${shotB}</g>` +
+    `<text x="${W - 28}" y="${r2(BAR / 2 + 5)}" text-anchor="end" font-size="13" letter-spacing="3" fill="#8a9299">2.39 : 1</text>` +
+    `<text x="${W - 28}" y="${r2(H - BAR / 2 + 5)}" text-anchor="end" font-size="12.5" fill="#8a9299">Photo: Jesse G-C on Unsplash</text></g>`;
   return doc.render(body);
 }
 
@@ -647,7 +565,7 @@ fs.writeFileSync(path.join(__dirname, "..", "examples", "public", "watch.svg"), 
 const files = {
   "header.svg": header({ flipX: true, flipY: true }, HEADER_SHADES.ocean), // option D on deep ocean teal
   "composition.svg": photo(),
-  "before-after.svg": beforeAfter(),
+  "film-frame.svg": filmFrame(),
   "layout.svg": layout(),
   "frames.svg": frames(),
   "gauges.svg": gauges(),
